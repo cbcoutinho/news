@@ -298,6 +298,9 @@ class FeedServiceTest extends TestCase
                 'previousUnread' => null,
                 'unread' => true,
                 'fingerprintChanged' => true,
+                'storedFingerprint' => null,
+                'fetchedFingerprint' => 'new-fingerprint',
+                'changedFields' => [],
             ]);
         $this->itemService->expects($this->never())->method('insertOrUpdate');
         $this->mapper->expects($this->never())->method('update');
@@ -305,9 +308,12 @@ class FeedServiceTest extends TestCase
         $result = $this->class->diagnose($feed, true);
 
         $this->assertSame('modified', $result['status']);
+        $this->assertNull($result['storedHttpLastModified']);
+        $this->assertNull($result['fetchedHttpLastModified']);
         $this->assertSame(1, $result['counts']['inserted']);
         $this->assertSame('Old article', $result['items'][0]['title']);
         $this->assertNull($result['items'][0]['previousUnread']);
+        $this->assertSame([], $result['items'][0]['changedFields']);
     }
 
     public function testCreateSetsTitle()

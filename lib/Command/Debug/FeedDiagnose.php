@@ -63,6 +63,11 @@ class FeedDiagnose extends Command
 
         $output->writeln('Feed ' . $diagnosis['feedId'] . ': ' . $diagnosis['url']);
         $output->writeln('Status: ' . $diagnosis['status']);
+        $output->writeln(sprintf(
+            'HTTP Last-Modified: stored %s, fetched %s',
+            $diagnosis['storedHttpLastModified'] ?? 'none',
+            $diagnosis['fetchedHttpLastModified'] ?? 'none'
+        ));
         $counts = $diagnosis['counts'];
         $output->writeln(sprintf(
             'Summary: %d inserted, %d updated, %d unchanged, %d filtered',
@@ -77,16 +82,24 @@ class FeedDiagnose extends Command
                 ? 'not stored'
                 : ($item['previousUnread'] === true ? 'yes' : 'no');
             $output->writeln(sprintf(
-                '[%s] %s | GUID %s | published %s | unread %s (previous %s)',
+                '[%s] %s | GUID %s | published %s | unread %s (previous %s) | changed %s',
                 $item['action'],
                 $item['title'] ?? '(no title)',
                 $item['guidHash'],
                 $item['pubDate'] ?? 'unknown',
                 $item['unread'] === true ? 'yes' : 'no',
-                $previousUnread
+                $previousUnread,
+                $item['changedFields'] === [] ? 'none' : implode(', ', $item['changedFields'])
             ));
             if ($item['url'] !== null) {
                 $output->writeln('  URL: ' . $item['url']);
+            }
+            if ($item['storedFingerprint'] !== $item['fetchedFingerprint']) {
+                $output->writeln(sprintf(
+                    '  Fingerprint: stored %s, fetched %s',
+                    $item['storedFingerprint'] ?? 'none',
+                    $item['fetchedFingerprint'] ?? 'none'
+                ));
             }
         }
         if ($diagnosis['truncatedItems'] > 0) {

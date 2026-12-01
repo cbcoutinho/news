@@ -497,6 +497,8 @@ class FeedServiceV2 extends Service
                 'url' => $feed->getUrl(),
                 'location' => $location,
                 'status' => 'not-modified',
+                'storedHttpLastModified' => $feed->getHttpLastModified(),
+                'fetchedHttpLastModified' => null,
                 'items' => [],
                 'counts' => [
                     'inserted' => 0,
@@ -538,6 +540,9 @@ class FeedServiceV2 extends Service
                 'unread' => $result['unread'],
                 'filtered' => $filtered,
                 'fingerprintChanged' => $result['fingerprintChanged'],
+                'storedFingerprint' => $result['storedFingerprint'],
+                'fetchedFingerprint' => $result['fetchedFingerprint'],
+                'changedFields' => $result['changedFields'],
             ];
         }
 
@@ -546,6 +551,8 @@ class FeedServiceV2 extends Service
             'url' => $feed->getUrl(),
             'location' => $fetchedFeed->getLocation(),
             'status' => 'modified',
+            'storedHttpLastModified' => $feed->getHttpLastModified(),
+            'fetchedHttpLastModified' => $fetchedFeed->getHttpLastModified(),
             'updateMode' => $feed->getUpdateMode(),
             'articlesPerUpdate' => $feed->getArticlesPerUpdate(),
             'nextUpdateTime' => $fetchedFeed->getNextUpdateTime(),

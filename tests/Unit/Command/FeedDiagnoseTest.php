@@ -27,6 +27,8 @@ class FeedDiagnoseTest extends TestCase
                 'feedId' => 7,
                 'url' => 'https://example.test/feed.xml',
                 'status' => 'modified',
+                'storedHttpLastModified' => 'Mon, 01 Dec 2026 10:00:00 GMT',
+                'fetchedHttpLastModified' => 'Mon, 01 Dec 2026 10:30:00 GMT',
                 'counts' => [
                     'inserted' => 1,
                     'updated' => 0,
@@ -45,6 +47,9 @@ class FeedDiagnoseTest extends TestCase
                     'unread' => true,
                     'filtered' => false,
                     'fingerprintChanged' => true,
+                    'storedFingerprint' => 'old-fingerprint',
+                    'fetchedFingerprint' => 'new-fingerprint',
+                    'changedFields' => [],
                 ]],
             ]);
 

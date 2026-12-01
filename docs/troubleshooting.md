@@ -98,6 +98,10 @@ sudo -u www-data php ./occ news:feed:diagnose USER FEED_ID
 Use `--force` to ignore the stored `If-Modified-Since` value when a server
 returns `304 Not Modified`. Use `--json` to produce output suitable for attaching
 to an issue report, and `--limit 0` when only the summary counts are needed.
+The summary includes the stored and fetched HTTP `Last-Modified` values. These
+headers control whether News downloads a new response; they are not part of an
+item's comparison fingerprint. A changed HTTP date therefore does not by itself
+explain an item being classified as updated.
 
 ```bash
 sudo -u www-data php ./occ news:feed:diagnose USER FEED_ID --force --json
@@ -108,7 +112,14 @@ The item actions have the following meanings:
 * `inserted`: no item with this GUID hash is currently stored for the feed. It
   will be treated as a new article. News cannot tell from the current database
   whether it has never been stored or was previously purged.
-* `updated`: an item with the same GUID hash exists, but its fingerprint changed.
+* `updated`: an item with the same GUID hash exists, but its title, URL, body,
+  or enclosure changed. The command lists the changed fields without printing
+  the old or new body. `stored-fingerprint-missing` means an older stored
+  record did not have a comparison fingerprint yet.
+  `stored-fingerprint-stale` means all compared item fields are equal, but the
+  stored hash differs. A normal update refreshes that hash; repeatedly seeing
+  this status for the same item without an intervening update means the diagnosis
+  is working against an old database snapshot.
 * `unchanged`: the same item is already stored with the same fingerprint.
 
 `previousUnread` shows the stored read state. `unread` shows the value a normal

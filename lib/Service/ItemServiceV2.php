@@ -144,7 +144,10 @@ class ItemServiceV2 extends Service
      *     guidHash: string,
      *     previousUnread: bool|null,
      *     unread: bool,
-     *     fingerprintChanged: bool
+     *     fingerprintChanged: bool,
+     *     storedFingerprint: string|null,
+     *     fetchedFingerprint: string|null,
+     *     changedFields: string[]
      * }
      */
     public function diagnoseItem(Item $item, int $updateMode, int $maxUnreadAge = 0): array
@@ -166,6 +169,9 @@ class ItemServiceV2 extends Service
                 'previousUnread' => null,
                 'unread' => $item->isUnread(),
                 'fingerprintChanged' => true,
+                'storedFingerprint' => null,
+                'fetchedFingerprint' => $item->getFingerprint(),
+                'changedFields' => [],
             ];
         }
 
@@ -182,7 +188,28 @@ class ItemServiceV2 extends Service
         $item->setStarred($storedItem->isStarred())
              ->setId($storedItem->getId());
         $item->generateSearchIndex();
-        $fingerprintChanged = $storedItem->getFingerprint() !== $item->getFingerprint();
+        $storedFingerprint = $storedItem->getFingerprint();
+        $fetchedFingerprint = $item->getFingerprint();
+        $fingerprintChanged = $storedFingerprint !== $fetchedFingerprint;
+        $changedFields = [];
+        if ($fingerprintChanged) {
+            $fields = [
+                'title' => [$storedItem->getTitle(), $item->getTitle()],
+                'url' => [$storedItem->getUrl(), $item->getUrl()],
+                'body' => [$storedItem->getBody(), $item->getBody()],
+                'enclosure' => [$storedItem->getEnclosureLink(), $item->getEnclosureLink()],
+            ];
+            foreach ($fields as $field => [$storedValue, $fetchedValue]) {
+                if ($storedValue !== $fetchedValue) {
+                    $changedFields[] = $field;
+                }
+            }
+            if ($storedFingerprint === null) {
+                $changedFields[] = 'stored-fingerprint-missing';
+            } elseif ($changedFields === []) {
+                $changedFields[] = 'stored-fingerprint-stale';
+            }
+        }
 
         return [
             'action' => $fingerprintChanged ? 'updated' : 'unchanged',
@@ -191,6 +218,9 @@ class ItemServiceV2 extends Service
             'previousUnread' => $previousUnread,
             'unread' => $item->isUnread(),
             'fingerprintChanged' => $fingerprintChanged,
+            'storedFingerprint' => $storedFingerprint,
+            'fetchedFingerprint' => $fetchedFingerprint,
+            'changedFields' => $changedFields,
         ];
     }
 
