@@ -88,21 +88,57 @@ and News feed ID. You can find the feed ID and URL with:
 sudo -u www-data php ./occ news:feed:list USER
 ```
 
-Temporarily enable Nextcloud debug logging. Note the previous value and restore
-it afterwards because debug logging is verbose and may contain sensitive
-information.
+Fetch the current feed and compare it with stored items without changing the
+database:
+
+```bash
+sudo -u www-data php ./occ news:feed:diagnose USER FEED_ID
+```
+
+Use `--force` to ignore the stored `If-Modified-Since` value when a server
+returns `304 Not Modified`. Use `--json` to produce output suitable for attaching
+to an issue report, and `--limit 0` when only the summary counts are needed.
+
+```bash
+sudo -u www-data php ./occ news:feed:diagnose USER FEED_ID --force --json
+```
+
+The item actions have the following meanings:
+
+* `inserted`: no item with this GUID hash is currently stored for the feed. It
+  will be treated as a new article. News cannot tell from the current database
+  whether it has never been stored or was previously purged.
+* `updated`: an item with the same GUID hash exists, but its fingerprint changed.
+* `unchanged`: the same item is already stored with the same fingerprint.
+
+`previousUnread` shows the stored read state. `unread` shows the value a normal
+update would use after applying the feed's update mode and filters. The command
+does not update feed metadata, item read states, filters, or the item database.
+
+Temporarily enable Nextcloud debug logging to record the action chosen during a
+real update. Note the previous value and restore it afterwards because debug
+logging is verbose and may contain sensitive information.
 
 ```bash
 sudo -u www-data php ./occ config:system:get loglevel
 sudo -u www-data php ./occ config:system:set loglevel --value=0 --type=integer
 sudo -u www-data php ./occ news:updater:update-feed USER FEED_ID
+sudo -u www-data php ./occ config:system:set loglevel --value=PREVIOUS_VALUE --type=integer
 ```
 
 Check `data/nextcloud.log` for the feed URL around the time of the update.
-Messages include the number of parsed items, items that News considered for
-insertion or update, and a debug message when an item has no GUID and its URL is
-used instead. If the log says that the next update time was not reached, no
-feed download took place; wait for the scheduled update instead.
+Messages include the number of parsed items and one decision per item:
+`inserted`, `updated`, or `unchanged`. The item log entry includes the feed ID,
+GUID hash, publication time, and previous/current unread state. A separate debug
+message records when an item has no GUID and its URL is used instead. If the log
+says that the next update time was not reached, no feed download took place;
+wait for the scheduled update or use the diagnose command with `--force`.
+
+Diagnose and log output can contain feed URLs, article URLs, titles, query
+strings, and GUID information. Review and redact sensitive values before sharing
+them publicly. For an issue report, include the command summary or JSON,
+relevant log lines, the affected item's old and new GUID/URL if known, and the
+configured feed update mode.
 
 Compare the affected item's GUID in the source feed with its stored values:
 

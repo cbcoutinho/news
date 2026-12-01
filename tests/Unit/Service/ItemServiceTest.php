@@ -754,6 +754,94 @@ class ItemServiceTest extends TestCase
         $this->assertTrue($result->isUnread());
     }
 
+    public function testDiagnoseItemClassifiesNewItem(): void
+    {
+        $item = Item::fromParams([
+            'feedId' => 1,
+            'guidHash' => 'new-hash',
+            'unread' => true,
+        ]);
+
+        $this->mapper->expects($this->once())
+            ->method('findByGuidHash')
+            ->with(1, 'new-hash')
+            ->willThrowException(new DoesNotExistException('missing'));
+
+        $result = $this->class->diagnoseItem($item, FEED::UPDATE_MODE_SILENT);
+
+        $this->assertSame('inserted', $result['action']);
+        $this->assertNull($result['previousUnread']);
+        $this->assertTrue($result['unread']);
+        $this->assertTrue($result['fingerprintChanged']);
+    }
+
+    public function testDiagnoseItemClassifiesUnchangedItem(): void
+    {
+        $item = Item::fromParams([
+            'feedId' => 1,
+            'guidHash' => 'same-hash',
+            'title' => 'Same title',
+            'body' => 'Same body',
+            'url' => 'https://example.test/item',
+            'unread' => true,
+        ]);
+        $storedItem = Item::fromParams([
+            'id' => 42,
+            'feedId' => 1,
+            'guidHash' => 'same-hash',
+            'title' => 'Same title',
+            'body' => 'Same body',
+            'url' => 'https://example.test/item',
+            'unread' => false,
+            'starred' => true,
+        ]);
+        $storedItem->generateSearchIndex();
+
+        $this->mapper->expects($this->once())
+            ->method('findByGuidHash')
+            ->with(1, 'same-hash')
+            ->willReturn($storedItem);
+
+        $result = $this->class->diagnoseItem($item, FEED::UPDATE_MODE_SILENT);
+
+        $this->assertSame('unchanged', $result['action']);
+        $this->assertFalse($result['unread']);
+        $this->assertFalse($result['fingerprintChanged']);
+        $this->assertSame(42, $item->getId());
+        $this->assertTrue($item->isStarred());
+    }
+
+    public function testDiagnoseItemClassifiesUpdatedItem(): void
+    {
+        $item = Item::fromParams([
+            'feedId' => 1,
+            'guidHash' => 'changed-hash',
+            'title' => 'New title',
+            'body' => 'Same body',
+            'unread' => true,
+        ]);
+        $storedItem = Item::fromParams([
+            'feedId' => 1,
+            'guidHash' => 'changed-hash',
+            'title' => 'Old title',
+            'body' => 'Same body',
+            'unread' => false,
+        ]);
+        $storedItem->generateSearchIndex();
+
+        $this->mapper->expects($this->once())
+            ->method('findByGuidHash')
+            ->with(1, 'changed-hash')
+            ->willReturn($storedItem);
+
+        $result = $this->class->diagnoseItem($item, FEED::UPDATE_MODE_NORMAL);
+
+        $this->assertSame('updated', $result['action']);
+        $this->assertFalse($result['previousUnread']);
+        $this->assertTrue($result['unread']);
+        $this->assertTrue($result['fingerprintChanged']);
+    }
+
     public function testFindByGuidHash()
     {
         $item = $this->getMockBuilder(Item::class)
