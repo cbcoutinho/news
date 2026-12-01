@@ -261,6 +261,7 @@ class FeedServiceTest extends TestCase
         $feed->setLocation('https://example.test/feed.xml');
         $feed->setFullTextEnabled(false);
         $feed->setUpdateMode(Feed::UPDATE_MODE_SILENT);
+        $feed->setMaxUnreadAge(7);
 
         $fetchedFeed = new Feed();
         $fetchedFeed->setLocation($feed->getUrl());
@@ -292,7 +293,7 @@ class FeedServiceTest extends TestCase
             ->willReturn(null);
         $this->itemService->expects($this->once())
             ->method('diagnoseItem')
-            ->with($item, Feed::UPDATE_MODE_SILENT)
+            ->with($item, Feed::UPDATE_MODE_SILENT, 7)
             ->willReturn([
                 'action' => 'inserted',
                 'previousUnread' => null,
@@ -649,26 +650,33 @@ class FeedServiceTest extends TestCase
 
     public function testFetchReturnsNoUpdate()
     {
-        $feed = $this->getMockBuilder(Feed::class)
-                     ->disableOriginalConstructor()
-                     ->getMock();
-
-        $feed->expects($this->once())
-             ->method('getPreventUpdate')
-             ->will($this->returnValue(false));
-
-        $feed->expects($this->once())
-             ->method('getLocation')
-             ->will($this->returnValue('location'));
+        $feed = Feed::fromParams([
+            'id' => 1,
+            'location' => 'location',
+            'updateErrorCount' => 2,
+            'lastUpdateError' => 'previous failure',
+            'maxUnreadAge' => 7,
+        ]);
 
         $this->fetcher->expects($this->once())
                       ->method('fetch')
                       ->will($this->returnValue([null, []]));
+        $this->itemService->expects($this->once())
+            ->method('markOldUnreadAsRead')
+            ->with(1, 7)
+            ->willReturn(3);
 
-        $this->mapper->expects($this->never())
-            ->method('update');
+        $this->mapper->expects($this->once())
+            ->method('update')
+            ->with($feed)
+            ->willReturn($feed);
 
-        $this->assertSame($feed, $this->class->fetch($feed));
+        $result = $this->class->fetch($feed);
+
+        $this->assertSame($feed, $result);
+        $this->assertSame(0, $feed->getUpdateErrorCount());
+        $this->assertNull($feed->getLastUpdateError());
+        $this->assertSame(3, $feed->getUnreadCount());
     }
 
     public function testFetchSucceedsEmptyItems()

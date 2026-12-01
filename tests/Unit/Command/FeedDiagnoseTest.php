@@ -25,7 +25,8 @@ class FeedDiagnoseTest extends TestCase
             ->with($feed, true)
             ->willReturn([
                 'feedId' => 7,
-                'url' => 'https://example.test/feed.xml',
+                'url' => 'https://alice:secret@example.test/feed.xml',
+                'location' => 'https://alice:secret@example.test/feed.xml',
                 'status' => 'modified',
                 'storedHttpLastModified' => 'Mon, 01 Dec 2026 10:00:00 GMT',
                 'fetchedHttpLastModified' => 'Mon, 01 Dec 2026 10:30:00 GMT',
@@ -39,7 +40,7 @@ class FeedDiagnoseTest extends TestCase
                     'title' => 'Old article',
                     'guid' => 'article-1',
                     'guidHash' => 'hash',
-                    'url' => 'https://example.test/article-1',
+                    'url' => 'https://alice:secret@example.test/article-1',
                     'pubDate' => 1234,
                     'lastModified' => 1234,
                     'action' => 'inserted',
@@ -64,6 +65,13 @@ class FeedDiagnoseTest extends TestCase
         $this->assertSame(0, $exitCode);
         $output = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame('modified', $output['status']);
+        $this->assertSame('https://example.test/feed.xml', $output['url']);
+        $this->assertSame('https://example.test/feed.xml', $output['location']);
+        $this->assertSame(
+            'https://example.test/article-1',
+            $output['items'][0]['url']
+        );
+        $this->assertStringNotContainsString('secret', $tester->getDisplay());
         $this->assertSame(1, $output['counts']['inserted']);
         $this->assertSame(0, $output['truncatedItems']);
     }

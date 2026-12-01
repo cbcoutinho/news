@@ -53,6 +53,18 @@ class FeedDiagnose extends Command
             return Command::FAILURE;
         }
 
+        foreach (['url', 'location'] as $field) {
+            if (isset($diagnosis[$field])) {
+                $diagnosis[$field] = $this->removeUrlUserInfo($diagnosis[$field]);
+            }
+        }
+        foreach ($diagnosis['items'] as &$item) {
+            if (isset($item['url'])) {
+                $item['url'] = $this->removeUrlUserInfo($item['url']);
+            }
+        }
+        unset($item);
+
         $diagnosis['truncatedItems'] = max(0, count($diagnosis['items']) - (int) $limit);
         $diagnosis['items'] = array_slice($diagnosis['items'], 0, (int) $limit);
 
@@ -116,5 +128,14 @@ class FeedDiagnose extends Command
         }
 
         return Command::SUCCESS;
+    }
+
+    private function removeUrlUserInfo(mixed $url): mixed
+    {
+        if (!is_string($url)) {
+            return $url;
+        }
+
+        return preg_replace('~^([a-z][a-z0-9+.-]*://)[^/@]*@~i', '$1', $url) ?? $url;
     }
 }
