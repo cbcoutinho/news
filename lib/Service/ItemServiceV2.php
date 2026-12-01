@@ -220,7 +220,7 @@ class ItemServiceV2 extends Service
             'feedId' => $feedId,
             'guidHash' => $guidHash,
             'previousUnread' => $previousUnread,
-            'unread' => $item->isUnread(),
+            'unread' => $fingerprintChanged ? $item->isUnread() : $previousUnread,
             'fingerprintChanged' => $fingerprintChanged,
             'storedFingerprint' => $storedFingerprint,
             'fetchedFingerprint' => $fetchedFingerprint,
