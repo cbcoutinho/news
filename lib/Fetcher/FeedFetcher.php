@@ -179,6 +179,13 @@ class FeedFetcher implements IFeedFetcher
         }
         $url = (string) $url2;
         $resource = $this->reader->read($url, null, $lastModified);
+        $response = $resource->getResponse();
+        if ($response->getStatusCode() === 304) {
+            $this->logger->debug('Feed {url} was not modified since last fetch', [
+                'url' => $url,
+            ]);
+            return [null, []];
+        }
 
         $location     = $resource->getUrl();
         $parsedFeed   = $resource->getFeed();
@@ -201,8 +208,8 @@ class FeedFetcher implements IFeedFetcher
             ]
         );
 
-        if (!is_null($resource->getResponse()->getLastModified())) {
-            $feed->setHttpLastModified($resource->getResponse()->getLastModified()->format(DateTime::RSS));
+        if (!is_null($response->getLastModified())) {
+            $feed->setHttpLastModified($response->getLastModified()->format(DateTime::RSS));
         } elseif (!is_null($lastModified)) {
             $feed->setHttpLastModified($lastModified->format(DateTime::RSS));
         }

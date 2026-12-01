@@ -843,6 +843,38 @@ class ItemServiceTest extends TestCase
         $this->assertTrue($item->isStarred());
     }
 
+    public function testDiagnoseItemReportsStoredUnreadStateForUnchangedItem(): void
+    {
+        $item = Item::fromParams([
+            'feedId' => 1,
+            'guidHash' => 'same-hash',
+            'title' => 'Same title',
+            'body' => 'Same body',
+            'url' => 'https://example.test/item',
+            'unread' => true,
+        ]);
+        $storedItem = Item::fromParams([
+            'feedId' => 1,
+            'guidHash' => 'same-hash',
+            'title' => 'Same title',
+            'body' => 'Same body',
+            'url' => 'https://example.test/item',
+            'unread' => false,
+        ]);
+        $storedItem->generateSearchIndex();
+
+        $this->mapper->expects($this->once())
+            ->method('findByGuidHash')
+            ->with(1, 'same-hash')
+            ->willReturn($storedItem);
+
+        $result = $this->class->diagnoseItem($item, FEED::UPDATE_MODE_NORMAL);
+
+        $this->assertSame('unchanged', $result['action']);
+        $this->assertFalse($result['previousUnread']);
+        $this->assertFalse($result['unread']);
+    }
+
     public function testDiagnoseItemClassifiesUpdatedItem(): void
     {
         $item = Item::fromParams([

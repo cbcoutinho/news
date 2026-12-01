@@ -284,6 +284,25 @@ class FeedFetcherTest extends TestCase
         $this->assertEquals([$feed, [$item]], $result);
     }
 
+    public function testFetchReturnsNoFeedForNotModifiedResponse(): void
+    {
+        $this->setUpReader($this->url, false);
+        $this->response->expects($this->once())
+            ->method('getStatusCode')
+            ->willReturn(304);
+
+        $result = $this->fetcher->fetch(
+            $this->url,
+            false,
+            null,
+            null,
+            'Thu, 01 Jan 1970 00:00:03 GMT',
+            []
+        );
+
+        $this->assertSame([null, []], $result);
+    }
+
     /**
      * Return body options
      *
@@ -906,6 +925,9 @@ class FeedFetcherTest extends TestCase
             ->method('read')
             ->with($url)
             ->will($this->returnValue($this->result));
+        $this->result->expects($this->once())
+            ->method('getResponse')
+            ->willReturn($this->response);
 
         $this->location = $url;
 

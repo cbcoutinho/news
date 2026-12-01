@@ -316,6 +316,38 @@ class FeedServiceTest extends TestCase
         $this->assertSame([], $result['items'][0]['changedFields']);
     }
 
+    public function testDiagnoseReportsNotModifiedResponse(): void
+    {
+        $feed = new Feed();
+        $feed->setId(7);
+        $feed->setUserId($this->uid);
+        $feed->setUrl('https://example.test/feed.xml');
+        $feed->setLocation('https://example.test/feed.xml');
+        $feed->setHttpLastModified('Tue, 01 Dec 2026 10:09:04 GMT');
+        $feed->setFullTextEnabled(false);
+
+        $this->fetcher->expects($this->once())
+            ->method('fetch')
+            ->with(
+                $feed->getUrl(),
+                false,
+                null,
+                null,
+                $feed->getHttpLastModified(),
+                null
+            )
+            ->willReturn([null, []]);
+        $this->filterService->expects($this->never())->method('findByFeedId');
+        $this->itemService->expects($this->never())->method('diagnoseItem');
+
+        $result = $this->class->diagnose($feed);
+
+        $this->assertSame('not-modified', $result['status']);
+        $this->assertSame($feed->getHttpLastModified(), $result['storedHttpLastModified']);
+        $this->assertNull($result['fetchedHttpLastModified']);
+        $this->assertSame([], $result['items']);
+    }
+
     public function testCreateSetsTitle()
     {
         $url = 'http://test';
