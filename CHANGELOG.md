@@ -7,6 +7,7 @@ You can also check [on GitHub](https://github.com/nextcloud/news/releases), the 
 # Unreleased
 ### Added
 - Add per-feed maximum ages for unread items.
+- Dispatch webhook-compatible `ItemCreatedEvent` and `ItemUpdatedEvent` when feed items are added or their content changes, so they can drive webhook listeners and other apps.
 
 ### Changed
 - Require PHP 8.4 or later.
